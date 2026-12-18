@@ -1,5 +1,7 @@
 FROM alpine:latest
-LABEL maintainer="mailsvb <mailsvb@gmail.com>"
+LABEL org.opencontainers.image.source="https://github.com/tidewire/kamailio" \
+      org.opencontainers.image.description="Kamailio SIP proxy, built from source" \
+      org.opencontainers.image.licenses="MIT"
 
 ARG KAMAILIO_VERSION=6.1.4
 RUN apk update && apk upgrade && \
@@ -12,13 +14,17 @@ RUN apk update && apk upgrade && \
     make -C /tmp/kamailio -j$(nproc) all && \
     make -C /tmp/kamailio install && \
     apk del --no-cache git make gcc g++ cargo libpq-dev && \
-    apk add --no-cache libgcc libpq && \
+    apk add --no-cache libgcc libpq openssl && \
     rm -rf /tmp/kamailio /tmp/ruxc /root/.cargo && \
     test -f /usr/lib64/kamailio/modules/db_postgres.so && \
     test -f /usr/lib64/kamailio/modules/rtpengine.so && \
     kamailio -v
 
-# configuration (kamailio.cfg, TLS certificate), separate layer: changes do not rebuild kamailio
+# configuration (kamailio.cfg), separate layer: changes do not rebuild kamailio
 COPY config/ /usr/etc/kamailio/
+# generates a self-signed TLS certificate when none is mounted
+COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+
+ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 
 CMD ["/usr/sbin/kamailio", "-DD"]
