@@ -4,7 +4,7 @@
 
 Kamailio SIP proxy built from source (with `tls`, `websocket`, `sctp`, `ruxc` and `db_postgres`), the SIP core of the [tidewire SIP server](https://github.com/tidewire/sip-server). Users, trunks and settings are read from the [postgres](https://github.com/tidewire/postgres) image, media of trunk calls is relayed by [rtpengine](https://github.com/tidewire/rtpengine), announcements and voicemail come from [media](https://github.com/tidewire/media).
 
-Image: `ghcr.io/tidewire/kamailio` with tags `latest`, `sha-<commit>` and the Kamailio version (e.g. `6.1.4`).
+Image: `ghcr.io/tidewire/kamailio` with tags `latest`, `sha-<commit>` and the Kamailio version (e.g. `6.1.6`).
 
 ## Configuration
 `config/kamailio.cfg` is copied to `/usr/etc/kamailio/`. It is configured by environment variables:
@@ -28,7 +28,7 @@ Without a mounted file the entrypoint generates a self-signed EC certificate for
 ## Build
 `docker build -t ghcr.io/tidewire/kamailio .`
 
-Other versions: `docker build --build-arg KAMAILIO_VERSION=6.1.4 .`
+Other versions: `docker build --build-arg KAMAILIO_VERSION=6.1.6 .`
 
 Config check: `docker run --rm -e PUBLIC_IP=127.0.0.1 -e SIP_REALM=kamailio -e DBURL=postgres://kamailio:x@127.0.0.1:5432/kamailio ghcr.io/tidewire/kamailio kamailio -c`
 

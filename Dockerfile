@@ -3,7 +3,7 @@ LABEL org.opencontainers.image.source="https://github.com/tidewire/kamailio" \
       org.opencontainers.image.description="Kamailio SIP proxy, built from source" \
       org.opencontainers.image.licenses="MIT"
 
-ARG KAMAILIO_VERSION=6.1.4
+ARG KAMAILIO_VERSION=6.1.6
 RUN apk update && apk upgrade && \
     apk add --no-cache bison git openssl-dev flex make gcc g++ musl-dev libunistring-dev lksctp-tools-dev linux-headers libpq-dev cargo && \
     git -C /tmp clone --depth 1 https://github.com/miconda/ruxc && \
