@@ -13,17 +13,15 @@ Image: `ghcr.io/tidewire/kamailio` with tags `latest`, `sha-<commit>` and the Ka
 |---|---|
 | `PUBLIC_IP` | LAN address of the host for phones (SIP and SDP of internal legs) |
 | `EXTERNAL_IP` | public address towards trunks behind NAT (default `PUBLIC_IP`) |
-| `SIP_REALM` | digest realm, also the CN of the generated TLS certificate |
+| `SIP_REALM` | digest realm (must match setting `realm`), also the CN of the fallback TLS certificate |
 | `DBURL` | `postgres://kamailio:<password>@127.0.0.1:5432/kamailio` |
 
 Listens on UDP/TCP 5060 and TLS 5061 (host network). RPC sockets are in `/var/run/kamailio` (shared with [admin](https://github.com/tidewire/admin)).
 
 ## TLS certificate
-The tls module reads certificate and private key from `/usr/etc/kamailio/kamailio.pem`. Mount your own (PEM, certificate followed by key):
+The tls module reads certificate and private key (PEM) from `/usr/etc/kamailio/tls/kamailio.pem`. In the [sip-server](https://github.com/tidewire/sip-server) stack the certificate is stored in the database (setting `tls_certificate`, PKCS#12) and [admin](https://github.com/tidewire/admin) writes it into the volume `kamailio-tls`, mounted at `/usr/etc/kamailio/tls`. Kamailio starts only after admin is healthy, a changed certificate needs a kamailio restart.
 
-`-v ./certs/kamailio.pem:/usr/etc/kamailio/kamailio.pem:ro`
-
-Without a mounted file the entrypoint generates a self-signed EC certificate for `CN=$SIP_REALM` on every container start.
+Standalone, without that file, the entrypoint generates a self-signed EC certificate for `CN=$SIP_REALM` on every container start.
 
 ## Build
 `docker build -t ghcr.io/tidewire/kamailio .`
