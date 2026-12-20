@@ -24,6 +24,11 @@ RUN apk update && apk upgrade && \
 COPY config/ /usr/etc/kamailio/
 # generates a self-signed TLS certificate when none is mounted
 COPY entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY healthcheck /usr/local/bin/healthcheck
+
+# healthy = a SIP worker answers OPTIONS on 127.0.0.1:5060 (see request_route)
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --start-interval=2s --retries=3 \
+    CMD ["/usr/local/bin/healthcheck"]
 
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]
 

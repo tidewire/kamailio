@@ -26,6 +26,9 @@ The tls module reads certificate and private key (PEM) from `/usr/etc/kamailio/t
 
 Standalone, without that file, the entrypoint generates a self-signed EC certificate for `CN=$SIP_REALM` on every container start.
 
+## Health
+`HEALTHCHECK` runs `/usr/local/bin/healthcheck`: SIP OPTIONS over UDP to `SIP_HEALTHCHECK` (default `127.0.0.1:5060`), healthy on a 200 reply. `request_route` answers OPTIONS from 127.0.0.1 with User-Agent `tidewire-healthcheck` before request logging, so the checks do not fill the log.
+
 ## Build
 `docker build -t ghcr.io/tidewire/kamailio .`
 
