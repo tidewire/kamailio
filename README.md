@@ -26,6 +26,9 @@ A module added to `kamailio.cfg` (`loadmodule`) is picked up at build time; a mo
 ## SIP message log
 `siptrace` mirrors every SIP message kamailio receives or sends (core events, `trace_mode` 1, TLS decrypted, no database) as HEPv3 to `127.0.0.1:9060`, where [admin](https://github.com/tidewire/admin) keeps the last 10 minutes for its **Logging** page. `event_route[siptrace:msg]` leaves out the docker healthcheck (User-Agent `tidewire-healthcheck`, Call-ID `hc-…@127.0.0.1`). Switch it off at runtime with `kamcmd siptrace.status off` (`on` / `check`).
 
+## TCP/TLS clients
+Requests and replies that arrive over TCP or TLS (except REGISTER) get the connection in their Contact as `;alias=<ip>~<port>~<proto>` (`nathelper` `set_contact_alias()`); in-dialog requests to such a Contact are sent back over that connection (`handle_ruri_alias()`). This also works for clients whose Contact names no transport (which would mean UDP), and the alias survives the Contact rewrite towards trunks (parameter `kct`).
+
 ## Keepalive
 Keepalives to registered devices and trunks (SIP OPTIONS, TCP keepalive or double-CRLF ping, per subscriber and per trunk) are scheduled by the script itself: `rtimer` runs `route[KA_TICK]` every second, the state is kept in `htable` tables (`ka`, `kadue`, `kamiss`, `kaup`, `kacon`), trunks come from the view `keepalive_trunks` (htable `katrunk`, reload `kamcmd htable.reload katrunk`). The TCP keepalive of a connection is set with `tcpops`. Behaviour and modes are described in the [sip-server README](https://github.com/tidewire/sip-server#keepalive). Inspect the state with `kamcmd htable.dump ka` / `kaup`.
 
