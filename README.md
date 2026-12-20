@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/tidewire/kamailio/actions/workflows/ci.yml/badge.svg)](https://github.com/tidewire/kamailio/actions/workflows/ci.yml)
 
-Kamailio SIP proxy built from source (with `tls`, `websocket`, `sctp`, `ruxc` and `db_postgres`), the SIP core of the [tidewire SIP server](https://github.com/tidewire/sip-server). Users, trunks and settings are read from the [postgres](https://github.com/tidewire/postgres) image, media of trunk calls is relayed by [rtpengine](https://github.com/tidewire/rtpengine), announcements and voicemail come from [media](https://github.com/tidewire/media).
+Kamailio SIP proxy built from source (with `tls`, `websocket`, `sctp`, `ruxc` and `db_postgres`), the SIP core of the [tidewire SIP server](https://github.com/tidewire/sip-server). Users, trunks (and their keepalives) and settings are read from the [postgres](https://github.com/tidewire/postgres) image, media of trunk calls is relayed by [rtpengine](https://github.com/tidewire/rtpengine), announcements and voicemail come from [media](https://github.com/tidewire/media).
 
 Image: `ghcr.io/tidewire/kamailio` with tags `latest`, `sha-<commit>` and the Kamailio version (e.g. `6.1.6`).
 
@@ -17,6 +17,9 @@ Image: `ghcr.io/tidewire/kamailio` with tags `latest`, `sha-<commit>` and the Ka
 | `DBURL` | `postgres://kamailio:<password>@127.0.0.1:5432/kamailio` |
 
 Listens on UDP/TCP 5060 and TLS 5061 (host network). RPC sockets are in `/var/run/kamailio` (shared with [admin](https://github.com/tidewire/admin)).
+
+## Keepalive
+Keepalives to registered devices and trunks (SIP OPTIONS, TCP keepalive or double-CRLF ping, per subscriber and per trunk) are scheduled by the script itself: `rtimer` runs `route[KA_TICK]` every second, the state is kept in `htable` tables (`ka`, `kadue`, `kamiss`, `kaup`, `kacon`), trunks come from the view `keepalive_trunks` (htable `katrunk`, reload `kamcmd htable.reload katrunk`). The TCP keepalive of a connection is set with `tcpops`. Behaviour and modes are described in the [sip-server README](https://github.com/tidewire/sip-server#keepalive). Inspect the state with `kamcmd htable.dump ka` / `kaup`.
 
 ## TLS certificate
 The tls module reads certificate and private key (PEM) from `/usr/etc/kamailio/tls/kamailio.pem`. In the [sip-server](https://github.com/tidewire/sip-server) stack the certificate is stored in the database (setting `tls_certificate`, PKCS#12) and [admin](https://github.com/tidewire/admin) writes it into the volume `kamailio-tls`, mounted at `/usr/etc/kamailio/tls`. Kamailio starts only after admin is healthy, a changed certificate needs a kamailio restart.
