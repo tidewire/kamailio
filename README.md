@@ -18,16 +18,21 @@ Image: `ghcr.io/tidewire/kamailio` with tags `latest`, `sha-<commit>` and the Ka
 
 Listens on UDP/TCP 5060 and TLS 5061 (host network). RPC sockets are in `/var/run/kamailio` (shared with [admin](https://github.com/tidewire/admin)).
 
+## Image
+Built on Arch Linux (glibc, OpenSSL 4.1 from the Arch repositories, pinned with the build arg `ARCH_SNAPSHOT`, an [Arch Linux Archive](https://archive.archlinux.org) date). The final image is distroless (`FROM scratch`): only kamailio, kamcmd, the modules `kamailio.cfg` loads, their shared libraries and [`tw`](https://github.com/tidewire/tools); no shell, no package manager. It runs as uid/gid **10060**, shared with [admin](https://github.com/tidewire/admin) (admin writes the TLS certificate with mode 0600 and talks to the RPC socket). Existing volumes `kamailio-run` and `kamailio-tls` need a one-time `chown -R 10060:10060`.
+
+A module added to `kamailio.cfg` (`loadmodule`) is picked up at build time; a module outside the built set (`include_modules`) fails the build.
+
 ## Keepalive
 Keepalives to registered devices and trunks (SIP OPTIONS, TCP keepalive or double-CRLF ping, per subscriber and per trunk) are scheduled by the script itself: `rtimer` runs `route[KA_TICK]` every second, the state is kept in `htable` tables (`ka`, `kadue`, `kamiss`, `kaup`, `kacon`), trunks come from the view `keepalive_trunks` (htable `katrunk`, reload `kamcmd htable.reload katrunk`). The TCP keepalive of a connection is set with `tcpops`. Behaviour and modes are described in the [sip-server README](https://github.com/tidewire/sip-server#keepalive). Inspect the state with `kamcmd htable.dump ka` / `kaup`.
 
 ## TLS certificate
 The tls module reads certificate and private key (PEM) from `/usr/etc/kamailio/tls/kamailio.pem`. In the [sip-server](https://github.com/tidewire/sip-server) stack the certificate is stored in the database (setting `tls_certificate`, PKCS#12) and [admin](https://github.com/tidewire/admin) writes it into the volume `kamailio-tls`, mounted at `/usr/etc/kamailio/tls`. Kamailio starts only after admin is healthy, a changed certificate needs a kamailio restart.
 
-Standalone, without that file, the entrypoint generates a self-signed EC certificate for `CN=$SIP_REALM` on every container start.
+Standalone, without that file, the entrypoint (`tw selfsigned`) generates a self-signed P-256 certificate for `CN=$SIP_REALM` on every container start.
 
 ## Health
-`HEALTHCHECK` runs `/usr/local/bin/healthcheck`: SIP OPTIONS over UDP to `SIP_HEALTHCHECK` (default `127.0.0.1:5060`), healthy on a 200 reply. `request_route` answers OPTIONS from 127.0.0.1 with User-Agent `tidewire-healthcheck` before request logging, so the checks do not fill the log.
+`HEALTHCHECK` runs `tw sip-ping`: SIP OPTIONS over UDP to `SIP_HEALTHCHECK` (default `127.0.0.1:5060`), healthy on a 200 reply. `request_route` answers OPTIONS from 127.0.0.1 with User-Agent `tidewire-healthcheck` before request logging, so the checks do not fill the log.
 
 ## Build
 `docker build -t ghcr.io/tidewire/kamailio .`
