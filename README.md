@@ -23,6 +23,9 @@ Built on Arch Linux (glibc, OpenSSL 4.1 from the Arch repositories, pinned with 
 
 A module added to `kamailio.cfg` (`loadmodule`) is picked up at build time; a module outside the built set (`include_modules`) fails the build.
 
+## SIP message log
+`siptrace` mirrors every SIP message kamailio receives or sends (core events, `trace_mode` 1, TLS decrypted, no database) as HEPv3 to `127.0.0.1:9060`, where [admin](https://github.com/tidewire/admin) keeps the last 10 minutes for its **Logging** page. `event_route[siptrace:msg]` leaves out the docker healthcheck (User-Agent `tidewire-healthcheck`, Call-ID `hc-…@127.0.0.1`). Switch it off at runtime with `kamcmd siptrace.status off` (`on` / `check`).
+
 ## Keepalive
 Keepalives to registered devices and trunks (SIP OPTIONS, TCP keepalive or double-CRLF ping, per subscriber and per trunk) are scheduled by the script itself: `rtimer` runs `route[KA_TICK]` every second, the state is kept in `htable` tables (`ka`, `kadue`, `kamiss`, `kaup`, `kacon`), trunks come from the view `keepalive_trunks` (htable `katrunk`, reload `kamcmd htable.reload katrunk`). The TCP keepalive of a connection is set with `tcpops`. Behaviour and modes are described in the [sip-server README](https://github.com/tidewire/sip-server#keepalive). Inspect the state with `kamcmd htable.dump ka` / `kaup`.
 
