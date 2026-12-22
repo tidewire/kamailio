@@ -1,0 +1,43 @@
+tls: show the key exchange group of a connection in tls.list
+
+With TLS 1.3 the cipher does not tell how the keys were exchanged; the group
+shows whether it was post-quantum (e.g. X25519MLKEM768) or classical (X25519).
+
+diff --git a/src/modules/tls/tls_rpc.c b/src/modules/tls/tls_rpc.c
+index ef62140..18ba8fc 100644
+--- a/src/modules/tls/tls_rpc.c
++++ b/src/modules/tls/tls_rpc.c
+@@ -113,7 +113,7 @@ static void tls_list(rpc_t *rpc, void *c)
+ 	int i, len, timeout;
+ 	struct tm timestamp;
+ 	char timestamp_s[128];
+-	const char *sni, *dom;
++	const char *sni, *dom, *group;
+ 
+ 	TCPCONN_LOCK;
+ 	for(i = 0; i < TCP_ID_HASH_SIZE; i++) {
+@@ -187,15 +187,21 @@ static void tls_list(rpc_t *rpc, void *c)
+ 						state = "established";
+ 						break;
+ 				}
+-				rpc->struct_add(handle, "sddds", "cipher", tls_info,
++				group = NULL;
++#if OPENSSL_VERSION_NUMBER >= 0x30200000L
++				if(tls_d->state == S_TLS_ESTABLISHED)
++					group = SSL_get0_group_name(tls_d->ssl);
++#endif
++				rpc->struct_add(handle, "ssddds", "cipher", tls_info, "group",
++						group ? group : "unknown",
+ 						"ct_wq_size", tls_d->ct_wq ? tls_d->ct_wq->queued : 0,
+ 						"enc_rd_buf",
+ 						tls_d->enc_rd_buf ? tls_d->enc_rd_buf->size : 0,
+ 						"flags", tls_d->flags, "state", state);
+ 				lock_release(&con->write_lock);
+ 			} else {
+-				rpc->struct_add(handle, "sddds", "cipher", "unknown",
+-						"ct_wq_size", 0, "enc_rd_buf", 0, "flags", 0, "state",
++				rpc->struct_add(handle, "ssddds", "cipher", "unknown", "group",
++						"unknown", "ct_wq_size", 0, "enc_rd_buf", 0, "flags", 0, "state",
+ 						"pre-init");
+ 			}
+ 		}

@@ -37,6 +37,13 @@ A reply that refuses all audio (`m=audio 0`) is logged as `audio refused: ...`, 
 ## Keepalive
 Keepalives to registered devices and trunks (SIP OPTIONS, TCP keepalive or double-CRLF ping, per subscriber and per trunk) are scheduled by the script itself: `rtimer` runs `route[KA_TICK]` every second, the state is kept in `htable` tables (`ka`, `kadue`, `kamiss`, `kaup`, `kacon`), trunks come from the view `keepalive_trunks` (htable `katrunk`, reload `kamcmd htable.reload katrunk`). The TCP keepalive of a connection is set with `tcpops`. Behaviour and modes are described in the [sip-server README](https://github.com/tidewire/sip-server#keepalive). Inspect the state with `kamcmd htable.dump ka` / `kaup`.
 
+## Post-quantum key exchange
+* TLS: OpenSSL reads the key exchange groups from `OPENSSL_CONF` (`/usr/etc/kamailio/tls/openssl.cnf`), which admin writes from the setting `tls_pqc`. Without the file OpenSSL uses its defaults (hybrid X25519MLKEM768 preferred). It is read on start only.
+* DTLS-SRTP: `route[DTLS_PQC]` reads the setting `dtls_pqc` for every SDP and passes it to rtpengine (flag `DTLS-PQC=off|prefer|require`, needs the patched [rtpengine](https://github.com/tidewire/rtpengine)) and to [media](https://github.com/tidewire/media) (`X-Media-Crypto: dtls-classic`, `dtls` or `dtls-pqc`).
+
+`patches/` holds changes on top of the kamailio source; the build fails if one no longer applies:
+* `01-tls-list-group.patch`: `kamcmd tls.list` shows the key exchange group (`group`) of every connection.
+
 ## TLS certificate
 The tls module reads certificate and private key (PEM) from `/usr/etc/kamailio/tls/kamailio.pem`. In the [sip-server](https://github.com/tidewire/sip-server) stack the certificate is stored in the database (setting `tls_certificate`, PKCS#12) and [admin](https://github.com/tidewire/admin) writes it into the volume `kamailio-tls`, mounted at `/usr/etc/kamailio/tls`. Kamailio starts only after admin is healthy, a changed certificate needs a kamailio restart.
 

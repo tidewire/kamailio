@@ -9,8 +9,11 @@ ARG ARCH_SNAPSHOT=2026/12/20
 RUN echo "Server=https://archive.archlinux.org/repos/${ARCH_SNAPSHOT}/\$repo/os/\$arch" > /etc/pacman.d/mirrorlist && \
     pacman -Syu --noconfirm --needed git pax-utils bison flex rust openssl libunistring lksctp-tools postgresql-libs && \
     pacman -Scc --noconfirm
+# patches/: changes on top of KAMAILIO_VERSION, drop them once upstream includes them
+COPY patches/ /tmp/patches/
 RUN git -C /tmp clone --depth 1 https://github.com/miconda/ruxc && \
     git -C /tmp clone --depth 1 --branch $KAMAILIO_VERSION https://github.com/kamailio/kamailio && \
+    for p in /tmp/patches/*.patch; do patch -d /tmp/kamailio -p1 --forward < "$p" || exit 1; done && \
     cargo build --release --manifest-path=/tmp/ruxc/Cargo.toml && \
     cp /tmp/ruxc/include/ruxc.h /tmp/ruxc/target/release/libruxc.a /tmp/kamailio/src/modules/ruxc/ && \
     make -C /tmp/kamailio PREFIX="/usr" include_modules="tls websocket sctp ruxc db_postgres" cfg && \
@@ -35,6 +38,9 @@ LABEL org.opencontainers.image.source="https://github.com/tidewire/kamailio" \
       org.opencontainers.image.licenses="MIT"
 COPY --from=rootfs /rootfs/ /
 ENV PATH=/usr/local/bin:/usr/sbin:/usr/bin
+# key exchange groups of TLS, written by admin from the setting tls_pqc; without
+# the file OpenSSL uses its defaults
+ENV OPENSSL_CONF=/usr/etc/kamailio/tls/openssl.cnf
 USER 10060:10060
 
 # healthy = a SIP worker answers OPTIONS on 127.0.0.1:5060 (see request_route)
