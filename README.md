@@ -39,7 +39,7 @@ Keepalives to registered devices and trunks (SIP OPTIONS, TCP keepalive or doubl
 
 ## Post-quantum key exchange
 * TLS: OpenSSL reads the key exchange groups from `OPENSSL_CONF` (`/usr/etc/kamailio/tls/openssl.cnf`), which admin writes from the setting `tls_pqc`. Without the file OpenSSL uses its defaults (hybrid X25519MLKEM768 preferred). It is read on start only.
-* DTLS-SRTP: `route[DTLS_PQC]` reads the setting `dtls_pqc` for every SDP and passes it to rtpengine (flag `DTLS-PQC=off|prefer|require`, needs the patched [rtpengine](https://github.com/tidewire/rtpengine)) and to [media](https://github.com/tidewire/media) (`X-Media-Crypto: dtls-classic`, `dtls` or `dtls-pqc`).
+* DTLS-SRTP: `route[DTLS_PQC]` reads the setting `dtls_pqc` for every SDP and passes it to rtpengine (flag `DTLS-PQC=off|prefer|require`, needs the patched [rtpengine](https://github.com/tidewire/rtpengine)) and to [media](https://github.com/tidewire/media) (`X-Media-Crypto: dtls-classic`, `dtls` or `dtls-pqc`; `dtls-avp-classic`, `dtls-avp` or `dtls-avp-pqc` for optional DTLS-SRTP, `a=fingerprint` on `RTP/AVP`).
 
 `patches/` holds changes on top of the kamailio source; the build fails if one no longer applies:
 * `01-tls-list-group.patch`: `kamcmd tls.list` shows the key exchange group (`group`) of every connection.
